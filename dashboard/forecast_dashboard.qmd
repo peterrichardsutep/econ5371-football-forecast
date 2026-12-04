@@ -34,12 +34,14 @@ coverage = pd.read_csv(DIAG / "interval_coverage.csv")
 residual_acf = pd.read_csv(DIAG / "within_school_residual_autocorrelation.csv")
 stationarity = pd.read_csv(DIAG / "aggregate_stationarity_screens.csv")
 coefficients = pd.read_csv(DIAG / "model_coefficients.csv")
+features = pd.read_csv(Path.cwd().parent / "output" / "tables" / "paper_table_3_features.csv")
+spending_scores = pd.read_csv(Path.cwd().parent / "output" / "tables" / "spending_scores.csv")
 BLUE = "#205781"
 ORANGE = "#B65C32"
 GOLD = "#E7AD55"
 ```
 
-# Findings
+# The story
 
 ## The result in one glance {.hero-card}
 
@@ -53,6 +55,17 @@ GOLD = "#E7AD55"
 </div>
 <p class="hero-footnote">pp = win-percentage points. Lower forecast error is better. This is a retrospective forecast comparison, not a causal estimate; reported spending excludes third-party NIL payments.</p>
 
+## Why ask this? {.story-card}
+
+<div class="story-kicker">01 / THE PUZZLE</div>
+<p class="story-lead">A bigger football budget can buy coaches, facilities, travel, and recruiting effort. But can the amount spent tell us anything useful about <em>next season's</em> wins once we know the program's own record?</p>
+<p>That question matters because the usual spending–winning comparison mixes enduring differences between schools with changes inside a school. A forecast test asks a narrower, practical question: does yesterday's reported spending help us predict tomorrow's result?</p>
+
+## How the test works {.story-card}
+
+<div class="story-kicker">02 / THE FORECAST DUEL</div>
+<div class="story-steps"><div><strong>1. Learn from the past</strong><span>Fit each model using only earlier seasons.</span></div><div><strong>2. Predict one season</strong><span>Forecast each school's next win percentage.</span></div><div><strong>3. Score both fairly</strong><span>Compare errors on the same 416 held-out school-seasons.</span></div></div>
+<p>The first model uses a school's own winning history. Its challenger also uses reported football spending. A lower root mean squared error, or RMSE, means the predictions land closer to the actual results, with large misses penalized more heavily.</p>
 ## Does a longer memory help?
 
 ```{python}
@@ -112,7 +125,48 @@ _ = fig.update_layout(margin=dict(l=20, r=20, t=10, b=40), legend_title_text="Mo
 fig
 ```
 
+# Beyond the budget
+
+## What if we add the things budgets buy? {.story-card}
+
+<div class="story-kicker">03 / THE SECOND WAVE</div>
+<p class="story-lead">Total spending measures <em>financial scale</em>. It does not tell us how good the roster, coaching, or on-field execution will be. We therefore tested richer football information on the same 416 held-out outcomes.</p>
+<p>These are exploratory comparisons: the evaluation seasons were used to compare candidates, so the best-looking bar is a promising lead rather than a guaranteed future improvement.</p>
+
+## Compare the richer forecasts
+
+```{python}
+#| label: fig-feature-waves
+#| fig-cap: "Selected feature waves scored on the same 416 held-out win forecasts; lower RMSE is better."
+feature_names = ["Own win history", "+ spending", "+ returning production",
+                 "Returning model + prior SP+", "All complete features"]
+feature_plot = features.set_index("Model").loc[feature_names].reset_index()
+base_error = float(feature_plot.loc[feature_plot["Model"].eq("Own win history"), "RMSE"].iloc[0])
+feature_plot = feature_plot[feature_plot["Model"].ne("Own win history")].copy()
+feature_plot["Change in RMSE (percentage points)"] = 100 * (feature_plot["RMSE"] - base_error)
+feature_plot["wave"] = ["Add spending", "Returning production", "Returning + efficiency", "All complete features"]
+feature_plot["color"] = np.where(feature_plot["Change in RMSE (percentage points)"] < 0, BLUE, ORANGE)
+fig = go.Figure(go.Bar(x=feature_plot["Change in RMSE (percentage points)"], y=feature_plot["wave"],
+                       orientation="h", marker_color=feature_plot["color"],
+                       customdata=feature_plot[["Model", "RMSE"]],
+                       hovertemplate="%{customdata[0]}<br>Change vs history: %{x:+.3f} pp<br>RMSE: %{customdata[1]:.4f}<extra></extra>"))
+_ = fig.add_vline(x=0, line_color="#475A63", line_width=1.5)
+_ = fig.update_layout(template="plotly_white", height=350, margin=dict(l=170, r=35, t=25, b=55),
+                      xaxis_title="Change in RMSE vs own history (percentage points)",
+                      yaxis=dict(autorange="reversed"), showlegend=False)
+fig
+```
+
+## What this changes {.story-card}
+
+<p>Returning-player production and prior team efficiency offer modestly lower errors in this retrospective comparison. Adding every complete feature makes the forecast worse than the simple history model. More variables give a model more information to use, but also more ways to fit noise.</p>
+<p>The result suggests where to look next; it does not show that raising any one variable would cause more wins.</p>
 # Explore
+
+## Follow one program {.story-card}
+
+<p>Pick a school to see both models face the same seasons. The lines show how much the spending information changed the forecast, and how far either forecast landed from the observed result.</p>
+
 
 ## Pick a school {.explore-card}
 
@@ -175,7 +229,35 @@ _ = year_chart.update_layout(height=490, showlegend=False, coloraxis_showscale=F
 year_chart
 ```
 
-# Data and diagnostics
+# The other direction
+
+## Do wins predict what schools spend next? {.story-card}
+
+<div class="story-kicker">04 / TURN THE ARROW AROUND</div>
+<p class="story-lead">If winning attracts revenue, attention, or donor support, perhaps last season's wins help forecast next year's football spending. We tested that direction too.</p>
+<p>Here the errors are in log-spending units, so compare the bars with one another rather than with the win-percentage errors above.</p>
+
+## Forecasting spending
+
+```{python}
+#| label: fig-spending-direction
+#| fig-cap: "Matched 364 school-year spending forecasts; lower log-spending RMSE is better."
+sp_models = ["last-year spending (RW)", "panel own-history AR(1)", "panel AR(1) + wins"]
+ss = spending_scores.set_index("model").loc[sp_models].reset_index()
+ss["label"] = ["Repeat last year", "Spending history", "History + wins"]
+fig = go.Figure(go.Bar(x=ss["rmse"], y=ss["label"], orientation="h",
+                       marker_color=[BLUE, BLUE, ORANGE],
+                       customdata=ss[["forecasts", "mae"]],
+                       hovertemplate="RMSE: %{x:.4f}<br>Forecasts: %{customdata[0]}<br>MAE: %{customdata[1]:.4f}<extra></extra>"))
+_ = fig.update_layout(template="plotly_white", height=320, margin=dict(l=160, r=25, t=15, b=45),
+                      xaxis_title="RMSE (log spending)", yaxis=dict(autorange="reversed"))
+fig
+```
+
+## The answer in this sample {.story-card}
+
+<p>Prior winning did not improve the panel forecast of subsequent reported spending. Simply repeating last year's spending was the stronger benchmark on these matched outcomes. That does not rule out institutional benefits of winning; applications, donations, and enrollment are separate outcomes that this test does not forecast.</p>
+# Evidence and limits
 
 ## Estimated common slopes
 
@@ -261,4 +343,4 @@ The ADF/KPSS screens use only **12 aggregate annual means**; they are not panel 
 
 Financial-report publication dates have not been verified, so this is a **retrospective forecast comparison**. Reported football spending does not include third-party NIL payments. The 2018–2025 evaluation window was used for exploratory model comparison; AR(1)'s reported RMSE is not an untouched post-selection estimate.
 
-**Sources:** Student-supplied Knight–Newhouse reporting workbook; saved historical football standings and ESPN snapshots. Exact inputs, scripts, calculations, and verification notes are in the research checkpoint folder.
+**Sources and replication:** The repository includes the archived Knight–Newhouse workbook, football results and feature snapshots, calculations, and the [full paper](../paper/Richards_Football_Forecast.pdf). See the root `README.md` for the exact reproduction command. Historical publication dates for every feature vintage have not been verified.
