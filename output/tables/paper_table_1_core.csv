@@ -1,0 +1,6 @@
+Outcome,Model,Holdouts,RMSE,MAE
+Next-season win percentage,Last-season persistence,416,0.2006961921374233,0.1587740384615384
+Next-season win percentage,AR(1),416,0.180305176912783,0.1448320809060402
+Next-season win percentage,AR(1) + spending,416,0.1808451512544887,0.1454662657657066
+Next log-spending,Own spending history,364,0.24386392763686945,0.1996637550083636
+Next log-spending,History + prior winning,364,0.24417460664812662,0.20064547050416454

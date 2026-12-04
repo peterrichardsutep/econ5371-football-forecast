@@ -1,0 +1,5 @@
+model,nominal,actual
+benchmark,80,67.78846153846155
+benchmark,95,84.61538461538461
+challenger,80,67.54807692307693
+challenger,95,84.61538461538461

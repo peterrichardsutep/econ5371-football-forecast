@@ -1,0 +1,264 @@
+---
+title: "Can money predict the scoreboard?"
+subtitle: "College football spending, school history, and the next season"
+author: "Peter Richards"
+format:
+  dashboard:
+    theme: flatly
+    css: styles.css
+    orientation: rows
+    scrolling: true
+    nav-buttons: []
+execute:
+  echo: false
+  warning: false
+  message: false
+jupyter: python3
+---
+
+```{python}
+from pathlib import Path
+import numpy as np
+import pandas as pd
+import plotly.express as px
+import plotly.graph_objects as go
+from plotly.subplots import make_subplots
+
+ROOT = Path.cwd().parent / "research" / "refresh_2026-11-23"
+DIAG = Path.cwd().parent / "research" / "diagnostics_2026-12-02"
+annual = pd.read_csv(ROOT / "annual_summary.csv")
+panel = pd.read_csv(ROOT / "panel.csv")
+forecasts = pd.read_csv(ROOT / "heldout_forecasts.csv")
+comparison = pd.read_csv(ROOT / "ar_lag_full_history_comparison.csv")
+coverage = pd.read_csv(DIAG / "interval_coverage.csv")
+residual_acf = pd.read_csv(DIAG / "within_school_residual_autocorrelation.csv")
+stationarity = pd.read_csv(DIAG / "aggregate_stationarity_screens.csv")
+coefficients = pd.read_csv(DIAG / "model_coefficients.csv")
+BLUE = "#205781"
+ORANGE = "#B65C32"
+GOLD = "#E7AD55"
+```
+
+# Findings
+
+## The result in one glance {.hero-card}
+
+<div class="hero-kicker">THE FORECASTING QUESTION · 52 PUBLIC PROGRAMS · 2018–2025</div>
+<div class="hero-title">More spending data. <em>No better forecast.</em></div>
+<p class="hero-copy">We tried to forecast each school's next win percentage from its own history, then asked whether adding reported football spending helped. Across 416 held-out school-seasons, it did not.</p>
+<div class="metric-grid">
+  <div class="metric"><span class="metric-label">School history</span><strong>18.03<span> pp</span></strong><small>RMSE · one-season-ahead</small></div>
+  <div class="metric"><span class="metric-label">History + spending</span><strong>18.08<span> pp</span></strong><small>RMSE · same held-out outcomes</small></div>
+  <div class="metric"><span class="metric-label">Simplest benchmark</span><strong>20.07<span> pp</span></strong><small>RMSE · repeat last season</small></div>
+</div>
+<p class="hero-footnote">pp = win-percentage points. Lower forecast error is better. This is a retrospective forecast comparison, not a causal estimate; reported spending excludes third-party NIL payments.</p>
+
+## Does a longer memory help?
+
+```{python}
+#| label: fig-models
+#| fig-cap: "Held-out RMSE by lag order; 416 outcomes for each specification."
+order = ["AR1", "AR1+spending", "AR2", "AR2+spending", "AR3", "AR3+spending"]
+labels = {"AR1": "AR(1)", "AR1+spending": "AR(1) + spending",
+          "AR2": "AR(2)", "AR2+spending": "AR(2) + spending",
+          "AR3": "AR(3)", "AR3+spending": "AR(3) + spending"}
+c = comparison.set_index("model").loc[order].reset_index()
+c["label"] = c.model.map(labels)
+c["rmse_pp"] = 100 * c.rmse
+fig = px.bar(c, x="rmse_pp", y="label", orientation="h", color="model",
+             color_discrete_map={k: (ORANGE if "spending" in k else BLUE) for k in order},
+             hover_data={"rmse_pp": ":.3f", "mae": ":.4f", "holdouts": True},
+             labels={"rmse_pp": "RMSE (win-percentage points)", "label": ""})
+_ = fig.update_layout(showlegend=False, yaxis={"categoryorder": "array", "categoryarray": [labels[k] for k in order][::-1]},
+                  margin=dict(l=15, r=20, t=10, b=40))
+fig
+```
+
+## How close did the forecasts land?
+
+```{python}
+#| label: fig-actual-forecast
+#| fig-cap: "Each dot is one held-out school-season; use the legend to compare models."
+f = forecasts[forecasts.exercise.eq("wins_level")].copy()
+f["model"] = f.model.map({"benchmark": "School history", "challenger": "History + spending"})
+f["actual_pct"] = 100 * f.actual
+f["forecast_pct"] = 100 * f.forecast
+fig = px.scatter(f, x="actual_pct", y="forecast_pct", color="model",
+                 color_discrete_map={"School history": BLUE, "History + spending": ORANGE},
+                 hover_data={"school": True, "target_year": True,
+                             "actual_pct": ":.1f", "forecast_pct": ":.1f"},
+                 opacity=.5, labels={"actual_pct": "Actual win percentage (%)",
+                                     "forecast_pct": "Forecast win percentage (%)"})
+_ = fig.add_shape(type="line", x0=0, y0=0, x1=100, y1=100,
+              line=dict(color="#57636B", dash="dash"))
+_ = fig.update_layout(margin=dict(l=20, r=20, t=10, b=40), legend_title_text="Model")
+fig
+```
+
+## The uncertainty bands miss too often
+
+```{python}
+#| label: fig-coverage
+#| fig-cap: "Empirical coverage falls below the nominal 80% and 95% targets."
+cc = coverage.copy()
+cc["model"] = cc.model.map({"benchmark": "School history", "challenger": "History + spending"})
+cc["interval"] = cc.nominal.astype(str) + "% interval"
+fig = px.bar(cc, x="interval", y="actual", color="model", barmode="group",
+             color_discrete_map={"School history": BLUE, "History + spending": ORANGE},
+             labels={"actual": "Observed coverage (%)", "interval": ""},
+             hover_data={"actual": ":.1f", "nominal": True})
+_ = fig.update_yaxes(range=[0, 100])
+_ = fig.update_layout(margin=dict(l=20, r=20, t=10, b=40), legend_title_text="Model")
+fig
+```
+
+# Explore
+
+## Pick a school {.explore-card}
+
+```{python}
+#| label: fig-school-explorer
+#| fig-cap: "Choose a program above the chart. Dark = observed; blue = school-history forecast; orange = history-plus-spending forecast."
+school_forecasts = forecasts[forecasts.exercise.eq("wins_level")].copy()
+schools = sorted(school_forecasts.school.unique())
+school_chart = go.Figure()
+school_series = {}
+for school in schools:
+    subset = school_forecasts[school_forecasts.school.eq(school)]
+    actual = subset[subset.model.eq("benchmark")].sort_values("target_year")
+    base = actual
+    spend = subset[subset.model.eq("challenger")].sort_values("target_year")
+    school_series[school] = (actual.target_year.tolist(),
+                             (100 * actual.actual).tolist(),
+                             (100 * base.forecast).tolist(),
+                             (100 * spend.forecast).tolist())
+for name, values, color in [
+    ("Observed", school_series[schools[0]][1], "#152C3C"),
+    ("School history", school_series[schools[0]][2], BLUE),
+    ("History + spending", school_series[schools[0]][3], ORANGE)]:
+    _ = school_chart.add_trace(go.Scatter(
+        x=school_series[schools[0]][0], y=values, name=name,
+        mode="lines+markers", line=dict(color=color, width=3 if name == "Observed" else 2),
+        marker=dict(size=8), hovertemplate="%{x}: %{y:.1f}%<extra>" + name + "</extra>"))
+buttons = []
+for school in schools:
+    years, observed, history, spending = school_series[school]
+    buttons.append(dict(label=school, method="update",
+                        args=[{"x": [years] * 3, "y": [observed, history, spending]},
+                              {"title": school}]))
+_ = school_chart.update_layout(
+    title=dict(text=schools[0], x=0.08), template="plotly_white", height=510,
+    updatemenus=[dict(buttons=buttons, direction="down", x=0.58, xanchor="left",
+                    y=1.15, yanchor="top", bgcolor="#FFFFFF", bordercolor="#D4E0E2")],
+    xaxis=dict(dtick=1), yaxis=dict(title="Win percentage (%)", range=[0, 105]),
+    showlegend=False, margin=dict(l=30, r=20, t=80, b=60))
+school_chart
+```
+
+## Replay the holdout seasons {.explore-card}
+
+```{python}
+#| label: fig-year-explorer
+#| fig-cap: "Move the year slider to replay each season; hover to identify a school. The dashed line is a perfect forecast."
+year_data = school_forecasts[school_forecasts.model.eq("benchmark")].copy()
+year_data["Actual"] = 100 * year_data.actual
+year_data["Forecast"] = 100 * year_data.forecast
+year_chart = px.scatter(year_data, x="Actual", y="Forecast", animation_frame="target_year",
+                        hover_name="school", range_x=[0, 105], range_y=[0, 105],
+                        labels={"Actual": "Observed wins (%)", "Forecast": "Forecast wins (%)"},
+                        color_discrete_sequence=[BLUE], opacity=.7)
+year_chart.layout.sliders[0].currentvalue.visible = False
+_ = year_chart.add_shape(type="line", x0=0, y0=0, x1=100, y1=100,
+                     line=dict(color="#64737A", dash="dash"))
+_ = year_chart.update_layout(height=490, showlegend=False, coloraxis_showscale=False,
+                         margin=dict(l=30, r=20, t=30, b=55))
+year_chart
+```
+
+# Data and diagnostics
+
+## Estimated common slopes
+
+```{python}
+#| label: tbl-estimates
+from IPython.display import display
+estimate_table = coefficients[["model", "term", "estimate", "n"]].copy()
+estimate_table["estimate"] = estimate_table.estimate.map(lambda value: f"{value:.4f}")
+display(estimate_table)
+```
+
+These full-sample coefficients summarize the panel fit; they are not causal returns to spending.
+
+## Raw annual series
+
+```{python}
+#| label: fig-raw
+#| fig-cap: "Fiscal-year spending and prior fall-season wins for the same 52 schools."
+fig = make_subplots(rows=2, cols=1, shared_xaxes=True,
+                    subplot_titles=("Mean reported spending", "Mean win percentage"))
+_ = fig.add_trace(go.Scatter(x=annual.fiscal_year, y=annual.mean_nominal_spending / 1e6,
+                             mode="lines+markers", line=dict(color=BLUE), showlegend=False), row=1, col=1)
+_ = fig.add_trace(go.Scatter(x=annual.fiscal_year, y=annual.mean_win_pct * 100,
+                             mode="lines+markers", line=dict(color=ORANGE), showlegend=False), row=2, col=1)
+_ = fig.update_yaxes(title_text="USD millions", row=1, col=1)
+_ = fig.update_yaxes(title_text="Win percentage (%)", row=2, col=1)
+_ = fig.update_xaxes(title_text="Fiscal year (wins from prior fall season)", row=2, col=1)
+_ = fig.update_layout(height=520, margin=dict(l=20, r=20, t=45, b=50))
+fig
+```
+
+## Transformed spending
+
+```{python}
+#| label: fig-transformed
+#| fig-cap: "Mean school-level log spending, and its within-school annual change."
+p = panel.sort_values(["school", "fiscal_year"]).copy()
+series = p.groupby("fiscal_year", as_index=False).agg(
+    mean_log_spending=("log_spending", "mean"),
+    mean_log_growth=("log_spending_growth", "mean"))
+fig = make_subplots(rows=2, cols=1, shared_xaxes=True,
+                    subplot_titles=("Mean school-level log spending", "Mean annual log change"))
+_ = fig.add_trace(go.Scatter(x=series.fiscal_year, y=series.mean_log_spending,
+                             mode="lines+markers", line=dict(color=BLUE), showlegend=False), row=1, col=1)
+_ = fig.add_trace(go.Bar(x=series.fiscal_year, y=100 * series.mean_log_growth,
+                         marker_color=ORANGE, showlegend=False), row=2, col=1)
+_ = fig.update_yaxes(title_text="Natural log USD", row=1, col=1)
+_ = fig.update_yaxes(title_text="Log change ×100", row=2, col=1)
+_ = fig.update_xaxes(title_text="Fiscal year", row=2, col=1)
+_ = fig.update_layout(height=520, margin=dict(l=20, r=20, t=45, b=50))
+fig
+```
+
+## Residual autocorrelation
+
+```{python}
+#| label: fig-residuals
+#| fig-cap: "Within-school residual pair correlations from full-sample fits; descriptive panel diagnostic."
+fig = px.line(residual_acf, x="lag", y="pooled_within_school_correlation", color="model",
+              markers=True, color_discrete_map={"AR(1)": BLUE, "AR(1) + spending": ORANGE},
+              labels={"lag": "Lag (seasons)",
+                      "pooled_within_school_correlation": "Residual pair correlation"})
+_ = fig.add_hline(y=0, line_color="#57636B")
+_ = fig.update_xaxes(dtick=1)
+_ = fig.update_layout(margin=dict(l=20, r=20, t=10, b=40), legend_title_text="Model")
+fig
+```
+
+## Stationarity screens
+
+```{python}
+#| label: tbl-stationarity
+from IPython.display import display
+table = stationarity[["series", "test", "null", "lags", "statistic", "p_value", "p_value_note"]].copy()
+table["statistic"] = table.statistic.map(lambda value: f"{value:.3f}")
+table["p_value"] = table.apply(lambda row: "≥0.10" if row.p_value_note == "lookup-table bound" else f"{row.p_value:.3f}", axis=1)
+display(table)
+```
+
+## Test limitations
+
+The ADF/KPSS screens use only **12 aggregate annual means**; they are not panel stationarity tests. School-level Ljung–Box screens use **12 fitted residuals per school** and have weak classical-test justification after estimating school effects. The residual-correlation chart reports magnitude without treating pooled panel observations as one long time series. A standard single-series Diebold–Mariano p-value is also inappropriate for the paired school-by-year forecast errors without handling dependence across schools and years.
+
+Financial-report publication dates have not been verified, so this is a **retrospective forecast comparison**. Reported football spending does not include third-party NIL payments. The 2018–2025 evaluation window was used for exploratory model comparison; AR(1)'s reported RMSE is not an untouched post-selection estimate.
+
+**Sources:** Student-supplied Knight–Newhouse reporting workbook; saved historical football standings and ESPN snapshots. Exact inputs, scripts, calculations, and verification notes are in the research checkpoint folder.

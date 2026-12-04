@@ -1,0 +1,9 @@
+Aggregate series (n = 12),Test,Deterministic term,Lag/bandwidth,Statistic,p-value
+Log mean nominal spending,ADF,Intercept + trend,0,−2.332,0.416
+Log mean nominal spending,ADF,Intercept + trend,1,−2.062,0.567
+Log mean nominal spending,KPSS,Intercept + trend,1,0.083,≥0.10
+Log mean nominal spending,KPSS,Intercept + trend,2,0.091,≥0.10
+Mean win percentage,ADF,Intercept,0,−2.813,0.056
+Mean win percentage,ADF,Intercept,1,−1.808,0.376
+Mean win percentage,KPSS,Intercept,1,0.121,≥0.10
+Mean win percentage,KPSS,Intercept,2,0.118,≥0.10

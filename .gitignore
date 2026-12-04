@@ -179,3 +179,20 @@ cython_debug/
 #  refer to https://docs.cursor.com/context/ignore-files
 .cursorignore
 .cursorindexingignore
+# ECON 5371 local course references
+course/
+
+# ECON 5371 local render and replication logs
+*.quarto_ipynb
+docs/replication_run_*.log
+
+# Local working copies and review notes retained outside the submission tree
+research/
+docs/
+START_HERE.md
+code/README.md
+paper/*.md
+paper/CURRENT_PAPER_PROOF.pdf
+dashboard/README.md
+# Quarto local render cache
+.quarto/

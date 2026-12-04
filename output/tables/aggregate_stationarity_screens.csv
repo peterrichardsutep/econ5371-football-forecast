@@ -1,0 +1,9 @@
+series,n,test,null,deterministic,lags,statistic,p_value,p_value_note
+log_mean_nominal_spending,12,ADF,unit root,ct,0,-2.332339931647884,0.416151062225769,MacKinnon approximation; very low power at n=12
+log_mean_nominal_spending,12,ADF,unit root,ct,1,-2.061835153846244,0.5673904665804131,MacKinnon approximation; very low power at n=12
+log_mean_nominal_spending,12,KPSS,trend stationarity,ct,1,0.08347350289172215,0.1,lookup-table bound
+log_mean_nominal_spending,12,KPSS,trend stationarity,ct,2,0.0909999554013132,0.1,lookup-table bound
+mean_win_pct,12,ADF,unit root,c,0,-2.813121468894972,0.05642376667669888,MacKinnon approximation; very low power at n=12
+mean_win_pct,12,ADF,unit root,c,1,-1.8082664501717522,0.3763654225633791,MacKinnon approximation; very low power at n=12
+mean_win_pct,12,KPSS,level stationarity,c,1,0.12095153231907019,0.1,lookup-table bound
+mean_win_pct,12,KPSS,level stationarity,c,2,0.11835530602495083,0.1,lookup-table bound

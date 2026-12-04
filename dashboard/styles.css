@@ -1,0 +1,115 @@
+:root {
+  --ink: #152c3c;
+  --blue: #205781;
+  --orange: #b65c32;
+  --cream: #f5f2eb;
+  --line: #dce4e2;
+}
+
+body, .quarto-dashboard {
+  background: var(--cream) !important;
+  color: var(--ink);
+  font-family: "Aptos", "Segoe UI", Arial, sans-serif;
+}
+
+.navbar, .quarto-dashboard .navbar {
+  background: var(--ink) !important;
+  border-bottom: 4px solid #e7ad55;
+}
+
+.navbar a, .navbar .navbar-title, .navbar .nav-link {
+  color: #f8f5ee !important;
+}
+
+.quarto-dashboard .card {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  box-shadow: 0 8px 28px rgba(21, 44, 60, .06);
+  overflow: hidden;
+}
+
+.quarto-dashboard .card-header {
+  background: #fff;
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+  font-weight: 700;
+  letter-spacing: .01em;
+}
+
+.quarto-dashboard .card-body {
+  background: #fff;
+}
+
+.hero-card .card-body {
+  background: var(--ink) !important;
+  color: #f8f5ee;
+  padding: 30px 36px 24px;
+}
+
+.hero-card .card-header { display: none; }
+.hero-kicker {
+  color: #e7ad55;
+  font-size: .78rem;
+  font-weight: 800;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+}
+.hero-title {
+  margin-top: 14px;
+  max-width: 900px;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2.1rem, 4.2vw, 4rem);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -.035em;
+}
+.hero-title em { color: #e7ad55; font-style: normal; }
+.hero-copy {
+  max-width: 800px;
+  margin: 19px 0 24px;
+  color: #e2e9e9;
+  font-size: 1.06rem;
+  line-height: 1.55;
+}
+.metric-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.metric {
+  display: flex;
+  flex-direction: column;
+  min-height: 122px;
+  padding: 17px 20px;
+  border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 13px;
+  background: rgba(255, 255, 255, .075);
+}
+.metric-label { color: #c5d6db; font-size: .85rem; }
+.metric strong { margin-top: 4px; font-size: 2.25rem; line-height: 1.1; }
+.metric strong span { font-size: 1.1rem; font-weight: 500; }
+.metric small { margin-top: 5px; color: #c5d6db; font-size: .76rem; }
+.hero-footnote { margin: 18px 0 0; color: #b9cbd0; font-size: .79rem; }
+
+.explore-card .card-body { padding: 20px 25px; }
+.quarto-dashboard .card p { line-height: 1.55; }
+.quarto-dashboard table { font-size: .86rem; }
+.quarto-dashboard thead { background: #eaf1f2; }
+
+#fig-school-explorer .updatemenu-item-rect {
+  width: 172px !important;
+}
+#fig-school-explorer .updatemenu-header-arrow {
+  transform: translateX(125px);
+}
+#fig-school-explorer clipPath[id^="updatemenus"] rect,
+#fig-school-explorer .scrollbox-bg {
+  width: 180px !important;
+}
+
+@media (max-width: 760px) {
+  .hero-card .card-body { padding: 24px 19px; }
+  .metric-grid { grid-template-columns: 1fr; }
+  .metric { min-height: 90px; }
+  .hero-title { font-size: 2.25rem; }
+}

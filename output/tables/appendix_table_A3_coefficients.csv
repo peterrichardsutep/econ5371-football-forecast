@@ -1,0 +1,4 @@
+Full-sample model,Term,Observations,Estimate
+AR(1),prior win percentage,624,0.2448
+AR(1) + spending,prior win percentage,624,0.2420
+AR(1) + spending,log football spending,624,0.0151
