@@ -13,6 +13,7 @@ HERE = Path(__file__).resolve().parent
 
 
 def main():
+    """Summarize opponents and within-sample football matchups."""
     panel = pd.read_csv(HERE / "rich_panel_extra.csv")
     school_ids = set(panel.team_id.unique())
     if len(school_ids) != 52:

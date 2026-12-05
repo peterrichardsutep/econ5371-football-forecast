@@ -12,6 +12,7 @@ ALIASES = {"NC State": "North Carolina State"}
 
 
 def family(name, years):
+    """Read and combine yearly files from one archived CFBD feature family."""
     rows = []
     for year in years:
         path = RAW / name / f"{name}_{year}.json"
@@ -23,12 +24,14 @@ def family(name, years):
 
 
 def school_name(value):
+    """Normalize source school names for cross-source matching."""
     if isinstance(value, dict):
         value = value.get("school")
     return ALIASES.get(value, value)
 
 
 def normalized(frame, year_col, fields, name="team"):
+    """Standardize a yearly CFBD feature table for the panel join."""
     result = frame[[year_col, name] + fields].copy()
     result["school"] = result[name].map(school_name)
     result = result.drop(columns=name).rename(columns={year_col: "target_season"})
@@ -38,6 +41,7 @@ def normalized(frame, year_col, fields, name="team"):
 
 
 def coaching_prior(through):
+    """Summarize coaching information known before the target season."""
     frame = family("coach_seasons", range(2013, through + 1))
     frame["school"] = frame.team.map(school_name)
     frame["coach_id"] = frame.coach.map(lambda x: x.get("id"))
@@ -58,6 +62,7 @@ def coaching_prior(through):
 
 
 def main():
+    """Add archived CFBD features to the matched school-year panel."""
     panel = pd.read_csv(HERE / "rich_panel.csv")
     recruiting = normalized(family("recruiting_teams", range(2014, 2026)), "year", ["rank", "points"])
     recruiting = recruiting.rename(columns={"rank": "cfbd_recruiting_rank", "points": "cfbd_recruiting_points"})

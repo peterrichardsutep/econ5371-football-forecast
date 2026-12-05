@@ -10,7 +10,7 @@ This repository contains the final paper, the archived data used for its retrosp
 
 1. [Final paper PDF](paper/Richards_Football_Forecast.pdf) (17 pages).
 2. [Paper Quarto source](paper/paper.qmd).
-3. [Interactive dashboard](dashboard/forecast_dashboard.html) and [dashboard Quarto source](dashboard/forecast_dashboard.qmd).
+3. [Live interactive dashboard](https://peterrichardsutep.github.io/econ5371-football-forecast/dashboard/forecast_dashboard.html), [archived dashboard HTML](dashboard/forecast_dashboard.html), and [dashboard Quarto source](dashboard/forecast_dashboard.qmd).
 4. [Calculated result tables](output/tables/) and [figures](output/figures/).
 
 ## Replicate from a fresh clone

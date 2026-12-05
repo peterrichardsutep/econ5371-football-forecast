@@ -25,10 +25,12 @@ WAVES = [
 
 
 def read(kind, year):
+    """Load one archived feature file for a given year."""
     return json.loads((RAW / kind / f"{kind}_{year}.json").read_text(encoding="utf-8"))
 
 
 def main():
+    """Evaluate additional candidate predictors on held-out seasons."""
     panel = pd.read_csv(HERE / "rich_panel_with_cfbd.csv")
     ppa, sp, conferences = [], [], []
     for year in range(2013, 2025):

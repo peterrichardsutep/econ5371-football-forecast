@@ -18,6 +18,7 @@ YEARS = range(2014, 2026)
 
 
 def read_years(name, years=YEARS):
+    """Load the archived annual files for the requested source family."""
     frames = []
     for year in years:
         path = RAW / name / f"{name}_{year}.parquet"
@@ -31,6 +32,7 @@ def read_years(name, years=YEARS):
 
 
 def team_crosswalk(schedules, schools):
+    """Match source team identifiers to the panel's school names."""
     latest = schedules[schedules.season.eq(2025)]
     home = latest[["home_id", "home_team"]].rename(columns={"home_id": "team_id", "home_team": "source_name"})
     away = latest[["away_id", "away_team"]].rename(columns={"away_id": "team_id", "away_team": "source_name"})
@@ -43,6 +45,7 @@ def team_crosswalk(schedules, schools):
 
 
 def prior_year_records(schedules):
+    """Build prior-season team records from the archived schedules."""
     prior = schedules[schedules.season_type.eq("regular") & schedules.completed.eq(True)].copy()
     prior = prior.dropna(subset=["home_points", "away_points"])
     if prior.game_id.duplicated().any():
@@ -60,6 +63,7 @@ def prior_year_records(schedules):
 
 
 def schedule_features(schedules, team_ids):
+    """Calculate schedule-based features for matched schools and seasons."""
     games = schedules[schedules.season_type.eq("regular")].copy()
     home = games[["season", "home_id", "away_id", "neutral_site", "away_division"]].rename(
         columns={"home_id": "team_id", "away_id": "opponent_id", "away_division": "opponent_division"})
@@ -86,6 +90,7 @@ def schedule_features(schedules, team_ids):
 
 
 def main():
+    """Assemble and validate the enriched school-year feature panel."""
     base = pd.read_csv(BASE)
     if base.duplicated(["school", "season"]).any():
         raise ValueError("Duplicate baseline school-season keys")

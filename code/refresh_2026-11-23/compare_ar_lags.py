@@ -16,12 +16,14 @@ SCHOOLS = sorted(pd.read_csv(ROOT / "panel.csv").school.unique())
 
 
 def design(frame, features):
+    """Build a school-effect design matrix for the requested predictors."""
     dummies = pd.get_dummies(pd.Categorical(frame.school, categories=SCHOOLS), dtype=float)
     dummies.index = frame.index
     return pd.concat([dummies, frame[features].astype(float)], axis=1).to_numpy(dtype=float)
 
 
 def fit(train, features):
+    """Fit the specified panel model on the training observations."""
     x = design(train, features)
     y = train.win_next.to_numpy(float)
     if len(y) <= x.shape[1]:

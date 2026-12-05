@@ -18,6 +18,7 @@ ROOT = Path(__file__).resolve().parent
 
 
 def fiscal_cpi():
+    """Align annual CPI observations with fiscal reporting years."""
     cpi = pd.read_csv(ROOT / "raw" / "CPIAUCSL_2013_2025.csv")
     cpi["observation_date"] = pd.to_datetime(cpi["observation_date"])
     cpi["CPIAUCSL"] = pd.to_numeric(cpi["CPIAUCSL"], errors="raise")
@@ -32,6 +33,7 @@ def fiscal_cpi():
 
 
 def main():
+    """Recalculate the forecast comparison with inflation-adjusted spending."""
     panel = make_panel()
     cpi = fiscal_cpi()
     base = float(cpi.loc[cpi.fiscal_year.eq(2025), "cpi_mean"].iloc[0])

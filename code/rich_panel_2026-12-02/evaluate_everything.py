@@ -21,6 +21,7 @@ WAVES = [("B0_history", ["win_pct"]), ("B1_current", BASE),
 
 
 def predict(panel, years, waves, training_start=2014):
+    """Generate held-out predictions for each requested feature wave."""
     schools = sorted(panel.school.unique())
     rows = []
     diagnostics = []
@@ -46,6 +47,7 @@ def predict(panel, years, waves, training_start=2014):
 
 
 def summarize(forecasts, waves, reference):
+    """Compare forecast errors against the reference model."""
     result = {wave: metric(forecasts[forecasts.wave.eq(wave)]) for wave, _ in waves}
     for wave, _ in waves:
         if wave != reference:
@@ -55,6 +57,7 @@ def summarize(forecasts, waves, reference):
 
 
 def main():
+    """Evaluate the combined feature specification on matched holdouts."""
     panel = pd.read_csv(HERE / "rich_panel_extra.csv")
     full, diag = predict(panel, range(2018, 2026), WAVES)
     full.to_csv(HERE / "everything_forecasts.csv", index=False)

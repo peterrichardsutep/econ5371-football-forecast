@@ -24,10 +24,12 @@ SCHOOLS = sorted(json.loads((OLD / "crosswalk_results.json").read_text())["finan
 
 
 def root_mean_square(actual, predicted):
+    """Compute root mean squared error for observed and predicted values."""
     return float(np.sqrt(np.mean((np.asarray(actual) - np.asarray(predicted)) ** 2)))
 
 
 def design(frame, *features):
+    """Construct predictors and school indicators for the panel regression."""
     dummies = pd.get_dummies(pd.Categorical(frame.school, categories=SCHOOLS), dtype=float)
     dummies.index = frame.index
     parts = [dummies]
@@ -37,6 +39,7 @@ def design(frame, *features):
 
 
 def make_panel():
+    """Match spending reports to football seasons and create forecast targets."""
     fin = pd.read_csv(ROOT / "finance_normalized.csv")
     required = {"school", "fiscal_year", "football_spending", "source_provenance"}
     if not required.issubset(fin.columns):
@@ -89,6 +92,7 @@ def make_panel():
 
 
 def score(panel, label, target, own, extra=None, first_target=2018, last_target=2025):
+    """Produce expanding-window forecasts for one outcome and model pair."""
     rows = []
     for target_year in range(first_target, last_target + 1):
         last_train_season = target_year - 2
@@ -122,6 +126,7 @@ def score(panel, label, target, own, extra=None, first_target=2018, last_target=
 
 
 def metrics(frame):
+    """Summarize forecast accuracy for the selected held-out rows."""
     result = {}
     for model, group in frame.groupby("model"):
         actual, predicted = group.actual.to_numpy(), group.forecast.to_numpy()
@@ -136,6 +141,7 @@ def metrics(frame):
 
 
 def fit_diagnostics(panel, through_season):
+    """Calculate model-fit and residual checks through the specified season."""
     sample = panel[panel.season.between(2013, through_season)].dropna(subset=["win_next", "log_spending"])
     out = {}
     for model, features in [("benchmark", ["win_pct"]), ("challenger", ["win_pct", "log_spending"])]:
@@ -195,6 +201,7 @@ def dickey_fuller_style(values):
 
 
 def unit_root_screen(annual):
+    """Run descriptive unit-root screens on aggregate annual means."""
     length = len(annual)
     out = {}
     for label, series in [("log_mean_real_spending", np.log(annual.mean_real_spending_2025)),
@@ -206,6 +213,7 @@ def unit_root_screen(annual):
 
 
 def spending_win_correlations(panel):
+    """Compare between-school and within-school spending–wins correlations."""
     school_means = panel.groupby("school")[["log_spending", "win_pct"]].mean()
     means = panel[["school", "log_spending", "win_pct"]].merge(
         school_means, left_on="school", right_index=True, suffixes=("", "_school_mean"), validate="many_to_one")
@@ -216,6 +224,7 @@ def spending_win_correlations(panel):
 
 
 def main():
+    """Rebuild the matched panel, forecasts, and summary results."""
     panel = make_panel()
     panel.to_csv(ROOT / "panel.csv", index=False)
     annual = annual_summary(panel)

@@ -22,6 +22,7 @@ WAVES = [
 
 
 def matrix(frame, schools, features, means, stds):
+    """Standardize predictors and add school indicators for model fitting."""
     dummies = pd.get_dummies(pd.Categorical(frame.school, categories=schools), dtype=float)
     dummies.index = frame.index
     continuous = (frame[features].astype(float) - means) / stds
@@ -29,12 +30,14 @@ def matrix(frame, schools, features, means, stds):
 
 
 def metric(frame):
+    """Calculate forecast error metrics for a matched comparison."""
     error = frame.actual.to_numpy(float) - frame.forecast.to_numpy(float)
     return {"n": len(frame), "rmse": float(np.sqrt(np.mean(error**2))),
             "mae": float(np.mean(np.abs(error))), "bias": float(np.mean(frame.forecast - frame.actual))}
 
 
 def paired_school_bootstrap(forecasts, first, second, draws=10000):
+    """Resample schools to assess paired forecast-error differences."""
     wide = forecasts.pivot(index=["school", "target_year"], columns="wave", values=["actual", "forecast"])
     schools = sorted(forecasts.school.unique())
     a = np.stack([wide.loc[school, ("actual", first)].to_numpy(float) for school in schools])
@@ -49,6 +52,7 @@ def paired_school_bootstrap(forecasts, first, second, draws=10000):
 
 
 def main():
+    """Evaluate successive feature waves using expanding-window forecasts."""
     panel = pd.read_csv(HERE / "rich_panel.csv")
     schools = sorted(panel.school.unique())
     needed = sorted({feature for _, features in WAVES for feature in features} | {"win_next"})

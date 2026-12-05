@@ -11,6 +11,7 @@ HERE = Path(__file__).resolve().parent
 
 
 def sha256(path):
+    """Calculate a source file's SHA-256 digest."""
     h = hashlib.sha256()
     with path.open("rb") as f:
         for chunk in iter(lambda: f.read(1 << 20), b""):
@@ -19,6 +20,7 @@ def sha256(path):
 
 
 def main():
+    """Verify archived inputs, panel construction, and reported results."""
     total = 0
     for ledger_name in ["SOURCE_FILES.csv", "CFBD_SOURCE_FILES.csv", "CFBD_EXTRA_SOURCE_FILES.csv"]:
         ledger = pd.read_csv(HERE / ledger_name)

@@ -209,6 +209,53 @@ _ = school_chart.update_layout(
 school_chart
 ```
 
+## A program's short memory {.story-card}
+
+<p>Choose a school to compare its annual win-percentage autocorrelation (ACF) with its partial autocorrelation (PACF). A lag of one compares adjacent seasons; a lag of two reaches back two seasons. These are descriptive clues about persistence, not evidence that one school needs a particular AR order. Each series has only 12 observations, so the bars are unstable and should not be read as formal significance tests. Model choice in the paper rests on matched held-out forecast errors, with AIC and BIC reported as supporting fit diagnostics.</p>
+
+## Explore lag patterns {.explore-card}
+
+```{python}
+#| label: fig-school-acf-pacf
+#| fig-cap: "Win-percentage ACF and PACF, three annual lags, for the selected school. Each calculation uses only 12 seasons (2013–2024); no significance bands are shown."
+from statsmodels.tsa.stattools import acf, pacf
+
+lag_values = [1, 2, 3]
+memory = {}
+for school in schools:
+    history = panel.loc[panel.school.eq(school)].sort_values("season")
+    values = history.win_pct.to_numpy(dtype=float)
+    if len(values) != 12 or not np.isfinite(values).all():
+        raise ValueError(f"Expected 12 observed win percentages for {school}")
+    memory[school] = (acf(values, nlags=3, fft=False)[1:],
+                      pacf(values, nlags=3, method="ywmle")[1:])
+
+memory_chart = make_subplots(rows=1, cols=2,
+                            subplot_titles=("ACF · overall persistence",
+                                            "PACF · additional lag information"))
+for col, (values, color, name) in enumerate([
+    (memory[schools[0]][0], ORANGE, "ACF"),
+    (memory[schools[0]][1], BLUE, "PACF")], start=1):
+    _ = memory_chart.add_trace(go.Bar(x=lag_values, y=values, name=name,
+                                      marker_color=color,
+                                      hovertemplate="Lag %{x}: %{y:.3f}<extra>" + name + "</extra>"),
+                               row=1, col=col)
+    _ = memory_chart.add_hline(y=0, line_color="#607580", row=1, col=col)
+    _ = memory_chart.update_xaxes(title_text="Lag (seasons)", dtick=1, row=1, col=col)
+    _ = memory_chart.update_yaxes(range=[-1, 1], row=1, col=col)
+memory_buttons = [dict(label=school, method="update",
+                       args=[{"y": [memory[school][0].tolist(),
+                                    memory[school][1].tolist()]},
+                             {"title": school}]) for school in schools]
+_ = memory_chart.update_layout(
+    title=dict(text=schools[0], x=0.08), template="plotly_white", height=430,
+    updatemenus=[dict(buttons=memory_buttons, direction="down", x=0.59,
+                      xanchor="left", y=1.25, yanchor="top", bgcolor="#FFFFFF",
+                      bordercolor="#D4E0E2")],
+    showlegend=False, margin=dict(l=30, r=20, t=110, b=55))
+memory_chart
+```
+
 ## Replay the holdout seasons {.explore-card}
 
 ```{python}
@@ -343,4 +390,4 @@ The ADF/KPSS screens use only **12 aggregate annual means**; they are not panel 
 
 Financial-report publication dates have not been verified, so this is a **retrospective forecast comparison**. Reported football spending does not include third-party NIL payments. The 2018–2025 evaluation window was used for exploratory model comparison; AR(1)'s reported RMSE is not an untouched post-selection estimate.
 
-**Sources and replication:** The repository includes the archived Knight–Newhouse workbook, football results and feature snapshots, calculations, and the [full paper](../paper/Richards_Football_Forecast.pdf). See the root `README.md` for the exact reproduction command. Historical publication dates for every feature vintage have not been verified.
+**Sources and replication:** The repository includes the archived Knight–Newhouse workbook, football results and feature snapshots, calculations, and the [full paper](https://github.com/peterrichardsutep/econ5371-football-forecast/blob/main/paper/Richards_Football_Forecast.pdf). See the root `README.md` for the exact reproduction command. Historical publication dates for every feature vintage have not been verified.

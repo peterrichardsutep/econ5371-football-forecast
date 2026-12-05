@@ -19,6 +19,7 @@ WAVES = [
 
 
 def main():
+    """Evaluate forecast waves after adding archived CFBD features."""
     panel = pd.read_csv(HERE / "rich_panel_with_cfbd.csv")
     schools = sorted(panel.school.unique())
     required = sorted({feature for _, fields in WAVES for feature in fields} | {"win_next"})

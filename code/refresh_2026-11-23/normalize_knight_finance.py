@@ -23,6 +23,7 @@ OLD = ROOT.parent / "analysis_2026-11-20"
 
 
 def read_source(path):
+    """Load the supplied Knight–Newhouse workbook or CSV export."""
     if path.suffix.lower() in {".xlsx", ".xls"}:
         return pd.read_excel(path, sheet_name="Data")
     if path.suffix.lower() == ".csv":
@@ -31,6 +32,7 @@ def read_source(path):
 
 
 def choose(columns, candidates, label):
+    """Find the first matching source column or fail with a clear error."""
     normalized = {str(c).lower().replace("_", " ").replace("-", " ").strip(): c for c in columns}
     for candidate in candidates:
         key = candidate.lower().replace("_", " ").replace("-", " ").strip()
@@ -40,12 +42,14 @@ def choose(columns, candidates, label):
 
 
 def numeric(series):
+    """Convert source amount cells to numeric values."""
     if pd.api.types.is_numeric_dtype(series):
         return pd.to_numeric(series, errors="coerce")
     return pd.to_numeric(series.astype(str).str.replace(r"[$,]", "", regex=True), errors="coerce")
 
 
 def main(source_path):
+    """Normalize and validate the football spending source table."""
     path = Path(source_path).expanduser().resolve()
     if not path.is_file():
         raise FileNotFoundError(path)

@@ -17,12 +17,14 @@ COLORS = {"history": "#64748b", "spending": "#d97706", "recruiting": "#2563eb",
 
 
 def save(fig, stem):
+    """Write a figure to the reproducible output directory."""
     fig.savefig(FIG / f"{stem}.png", dpi=220, bbox_inches="tight")
     fig.savefig(FIG / f"{stem}.pdf", bbox_inches="tight")
     plt.close(fig)
 
 
 def main():
+    """Generate the paper's calculated forecast figures."""
     result = json.loads((HERE / "cfbd_wave_results.json").read_text(encoding="utf-8"))
     names = ["A0_history", "A1_spending", "A2_recruiting", "A3_returning", "A4_prior_coach"]
     labels = ["Own history", "+ Spending", "+ Recruiting", "+ Returning production", "+ Prior coach tenure"]
