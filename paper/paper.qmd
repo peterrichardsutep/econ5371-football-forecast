@@ -288,7 +288,7 @@ The year-by-year difference in squared forecast loss varies in sign (Figure A2).
 
 ## AI disclosure
 
-The author used OpenAI ChatGPT (earlier model versions unavailable) and OpenAI Codex (GPT-6) to assist with source discovery, methodological discussion, prose and code revision, and checks of tables and figures. The author reviewed and revised AI suggestions, checked cited sources and calculations, and made the final research and editorial decisions.
+I used OpenAI ChatGPT (earlier model versions unavailable) and OpenAI Codex (GPT-6) to assist with identifying potential sources, methodological discussions, prose and code revisions, and checks of tables and figures. I chose the research design, evaluated the evidence, revised the work, and interpreted the results.
 
 ## References
 
